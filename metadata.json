@@ -1,0 +1,6 @@
+{
+  "name": "Raptor Tracker",
+  "description": "An offline-capable app to log raptor sightings with location and timestamp, featuring CSV export.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
