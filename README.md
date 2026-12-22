@@ -73,8 +73,10 @@ plot uses no map tiles, network location requests or background tracking.
 
 Delete trip removes that trip and its sightings from the active archive.
 Clear all trips removes every trip and sighting from that archive. Check the
-counts and download a JSON backup before confirming. Deleting the selected
-trip or clearing everything creates a fresh empty selected trip. Cancel
+counts and download a JSON backup before confirming. Deleting the current
+trip selects the most recently started remaining trip. Deleting another
+trip keeps the selection. Only deleting the last trip or clearing all
+creates a new empty current trip for one-tap recording. Cancel
 leaves the archive unchanged. There is no Undo for deletion. Restoring a
 backup can bring deleted entries back. Existing downloads and any legacy
 pre-migration snapshot described above remain separate from this archive.

@@ -151,20 +151,40 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     assert archive() == full
     previous.get_by_text("Delete trip").tap()
     tap("Permanently delete trip")
+    page.get_by_role("status").filter(has_text="Deleted “Morning watch”. “Sample” is still current.").wait_for()
     page.reload()
     page.get_by_role("heading", name="4").wait_for()
     assert archive()["currentTripId"] == "sample"
     assert archive()["sightings"] == [s for s in full["sightings"] if s["tripId"] == "sample"]
     history()
+    remaining = [t for t in archive()["trips"] if t["id"] != "sample"]
+    card.get_by_text("Delete trip").tap()
+    page.get_by_text("will become current", exact=False).wait_for()
+    tap("Cancel")
+    assert archive()["currentTripId"] == "sample"
     card.get_by_text("Delete trip").tap()
     tap("Permanently delete trip")
     page.reload()
     page.get_by_role("heading", name="0").wait_for()
-    assert len(archive()["trips"]) == 2 and not archive()["sightings"]
+    assert archive()["trips"] == remaining and not archive()["sightings"]
+    assert archive()["currentTripId"] == remaining[0]["id"]
+    assert remaining[0]["name"] in page.locator("header").inner_text()
     history()
-    restore(snapshot, "Trips added 2 · Sightings added 5")
+    tap("Delete trip")
+    tap("Permanently delete trip")
+    page.get_by_role("status").filter(has_text="Created and selected").wait_for()
+    assert len(archive()["trips"]) == 1 and archive()["currentTripId"] != remaining[0]["id"]
+    restore(snapshot, "Trips added 3 · Sightings added 5")
+    newest = max(archive()["trips"], key=lambda t: t["started"])
+    card.get_by_text("Delete trip").tap()
+    tap("Permanently delete trip")
+    page.get_by_role("status").filter(has_text=f'Deleted “Sample”. “{newest["name"]}” is now current.').wait_for()
+    assert archive()["currentTripId"] == newest["id"]
+    assert len(archive()["trips"]) == 3
+    restore(snapshot, "Trips added 1 · Sightings added 4")
     tap("Clear all trips")
     tap("Permanently clear all trips")
+    page.get_by_role("status").filter(has_text="Cleared all trips and sightings. Created and selected").wait_for()
     page.reload()
     page.get_by_role("heading", name="0").wait_for()
     cleared = archive()

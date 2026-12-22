@@ -57,8 +57,8 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
     setData(next);
   }
   function commit(next: Archive) {
-    try { save(next); }
-    catch (error) { window.alert('Could not save. ' + error); }
+    try { save(next); return true; }
+    catch (error) { window.alert('Could not save. ' + error); return false; }
   }
   function setSightings(update: (rows: Sighting[]) => Sighting[]) {
     const current = latest.current.data;
@@ -202,6 +202,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
     document.body.removeChild(link);
   }, [sightings]);
 
+  const currentName = data.trips.find(t => t.id === currentTripId)?.name;
   if (history) return <History data={data} close={() => setHistory(false)} save={commit}
     restore={text => {
       const current = latest.current.data;
@@ -216,8 +217,9 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
         
         {/* Header */}
         <header className="flex items-center justify-between px-6 py-[var(--space)] border-b border-neutral-800">
-          <div className="flex items-center gap-3 text-amber-500">
-            <h1 className="text-xl font-bold tracking-tight text-neutral-100">Raptor Tracker</h1>
+          <div className="min-w-0 pr-3 text-amber-400">
+            <h1 className="text-lg leading-5 font-bold tracking-tight text-neutral-100">Raptor Tracker</h1>
+            <p className="truncate text-xs">Current · {currentName}</p>
           </div>
           <div className="relative">
             <button
@@ -231,6 +233,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)}></div>
                 <div className="absolute right-0 mt-2 w-56 bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl z-20 py-1 overflow-hidden">
+                  <p className="px-4 py-2 text-sm text-amber-400 break-words">Current · {currentName}</p>
                   <button
                     onClick={() => {
                       const trip = newTrip();
