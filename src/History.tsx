@@ -1,5 +1,6 @@
 import {useRef, useState} from 'react';
-import type {Archive} from './trips';
+import {RouteMap} from './RouteMap';
+import {newTrip, type Trip, type Archive} from './trips';
 
 export function History({data, save, restore, close}: {
   data: Archive;
@@ -7,6 +8,28 @@ export function History({data, save, restore, close}: {
   restore: (text: string) => string;
   close: () => void;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [panel, setPanel] = useState<{map: Trip} | {remove: Trip | null} | null>(null);
+  function open(next: NonNullable<typeof panel>) {
+    setPanel(next);
+    dialog.current?.showModal();
+  }
+  const target = panel && 'remove' in panel ? panel.remove : null;
+  const affected = target ? data.sightings.filter(s => s.tripId === target.id) : data.sightings;
+  const needsNew = !target || target.id === data.currentTripId;
+  function remove() {
+    const trips = data.trips.filter(t => target && t.id !== target.id);
+    const sightings = data.sightings.filter(s => target && s.tripId !== target.id);
+    let currentTripId = data.currentTripId;
+    if (needsNew) {
+      const fresh = newTrip();
+      trips.push(fresh);
+      currentTripId = fresh.id;
+    }
+    save({...data, trips, sightings, currentTripId});
+    setNotice('');
+    dialog.current?.close();
+  }
   const [notice, setNotice] = useState('');
   const chooser = useRef<HTMLInputElement>(null);
   function download() {
@@ -53,6 +76,32 @@ export function History({data, save, restore, close}: {
           {data.currentTripId === t.id ? <strong>Current</strong> :
             <button className="p-3" onClick={() => {save({...data, currentTripId: t.id}); close();}}>Resume</button>}
         </div>
+        <div className="flex justify-between border-t border-neutral-700">
+          <button className="py-3 text-amber-400" onClick={() => open({map: t})}>Route map</button>
+          <button className="py-3 text-red-300" onClick={() => open({remove: t})}>Delete trip</button>
+        </div>
       </section>)}
+    <button className="w-full p-3 text-red-300 border border-red-400/40 rounded-xl"
+      onClick={() => open({remove: null})}>Clear all trips</button>
+    <dialog ref={dialog} onClose={() => setPanel(null)}
+      className="m-auto w-[92%] max-w-md rounded-xl bg-neutral-800 text-white p-4 backdrop:bg-black/80"
+      aria-labelledby="panel-title">
+      {panel && ('map' in panel ? <>
+        <div className="flex justify-between items-center mb-2">
+          <h2 id="panel-title" className="font-bold break-all">{panel.map.name}</h2>
+          <button className="p-3 text-amber-400" onClick={() => dialog.current?.close()}>Close</button>
+        </div>
+        <RouteMap rows={data.sightings.filter(s => s.tripId === panel.map.id)}/>
+      </> : <div className="space-y-4">
+        <h2 id="panel-title" className="font-bold break-words">{target ? 'Delete ' + target.name + '?' : 'Clear all trips?'}</h2>
+        <p>Trips to delete {target ? 1 : data.trips.length} · Sightings to delete {affected.length}</p>
+        <p>Permanent in this tracker. No Undo. {needsNew && 'A new empty trip will open.'}</p>
+        <button className="w-full p-3 rounded-xl bg-amber-500 text-black font-bold" onClick={download}>Back up all trips first</button>
+        <button className="w-full p-3 rounded-xl bg-neutral-700" onClick={() => dialog.current?.close()}>Cancel</button>
+        <button className="w-full p-3 rounded-xl bg-red-800" onClick={remove}>
+          {target ? 'Permanently delete trip' : 'Permanently clear all trips'}
+        </button>
+      </div>)}
+    </dialog>
   </main>;
 }
