@@ -187,11 +187,11 @@ export default function App() {
   }, [sightings]);
 
   return (
-    <div className="min-h-screen bg-neutral-900 text-neutral-100 font-sans flex flex-col items-center">
-      <div className="w-full max-w-md flex flex-col min-h-screen relative shadow-2xl bg-neutral-900">
+    <div className="bg-neutral-900 text-neutral-100 font-sans flex flex-col items-center">
+      <div className="tracker w-full max-w-md flex flex-col shadow-2xl bg-neutral-900">
         
         {/* Header */}
-        <header className="flex items-center justify-between p-6 border-b border-neutral-800">
+        <header className="flex items-center justify-between px-6 py-[var(--space)] border-b border-neutral-800">
           <div className="flex items-center gap-3 text-amber-500">
             <h1 className="text-xl font-bold tracking-tight text-neutral-100">Raptor Tracker</h1>
           </div>
@@ -235,9 +235,9 @@ export default function App() {
         </header>
 
         {/* Main Action Area */}
-        <main className="flex-1 flex flex-col items-center justify-center p-6 pb-32">
+        <main className="flex-1 flex flex-col items-center justify-center px-6 py-[var(--space)]">
           
-          <div className="text-center mb-12">
+          <div className="text-center mb-[calc(2*var(--space))]">
             <h2 className="text-6xl font-black text-white tracking-tighter mb-2">
               {currentTripSightings.length}
             </h2>
@@ -248,7 +248,7 @@ export default function App() {
 
           <button
             onClick={addSighting}
-            className="group relative w-64 h-64 rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 transition-all duration-200 shadow-[0_0_40px_rgba(245,158,11,0.2)] hover:shadow-[0_0_60px_rgba(245,158,11,0.4)] active:scale-95 flex flex-col items-center justify-center gap-4"
+            className="group relative aspect-square w-64 rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 transition duration-200 shadow-[0_0_40px_rgba(245,158,11,0.2)] hover:shadow-[0_0_60px_rgba(245,158,11,0.4)] active:scale-95 flex flex-col items-center justify-center gap-4"
           >
             <div className="absolute inset-0 rounded-full border-4 border-amber-500/30 scale-110 group-hover:scale-105 group-active:scale-100 transition-transform duration-300"></div>
             <img src={import.meta.env.BASE_URL + "hawk-logo.png"} alt="Add Raptor" className="w-24 h-24 pixelated drop-shadow-md" onError={(e) => {
@@ -262,7 +262,7 @@ export default function App() {
           </button>
 
           {/* Feedback Area */}
-          <div className="h-8 mt-8 flex items-center justify-center text-sm font-medium">
+          <div className="min-h-8 mt-[var(--space)] flex items-center justify-center text-sm font-medium">
             {isAdding && (
               <span className="flex items-center gap-2 text-amber-500 animate-pulse">
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -285,11 +285,11 @@ export default function App() {
         </main>
 
         {/* Bottom Bar */}
-        <div className="absolute bottom-0 w-full p-6 bg-gradient-to-t from-neutral-950 to-transparent pointer-events-none">
+        <div className="w-full px-6 pb-[var(--space)] bg-gradient-to-t from-neutral-950 to-transparent">
           <button
             onClick={undoLastSighting}
             disabled={currentTripSightings.length === 0}
-            className={`pointer-events-auto w-full flex items-center justify-center gap-2 py-4 font-semibold rounded-xl transition-all active:scale-95 ${
+            className={`w-full flex items-center justify-center gap-2 py-4 font-semibold rounded-xl transition-all active:scale-95 ${
               showUndoConfirm
                 ? 'bg-red-500/20 hover:bg-red-500/30 text-red-400'
                 : 'bg-neutral-800 hover:bg-neutral-700 disabled:bg-neutral-800/50 disabled:text-neutral-600 text-neutral-300'
