@@ -1,11 +1,22 @@
+import {VitePWA} from 'vite-plugin-pwa';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command, isPreview}) => {
   return {
-    plugins: [react(), tailwindcss()],
+    base: command === 'build' || isPreview ? '/Raptor-tracker/' : '/',
+    plugins: [react(), tailwindcss(), VitePWA({
+      manifest: false,
+      injectRegister: 'script',
+      workbox: {
+        cacheId: 'raptor-tracker',
+        clientsClaim: true,
+        globPatterns: ['**/*.{html,js,css,png}'],
+        navigateFallback: null,
+      },
+    })],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
