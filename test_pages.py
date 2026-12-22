@@ -1,4 +1,5 @@
 """Run after npm run build with Python Playwright and Chromium installed."""
+import json
 import shutil
 import tempfile
 import threading
@@ -44,7 +45,7 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     page.reload()
     page.get_by_text("Location secured").wait_for()
     assert page.locator("img").evaluate("img => img.naturalWidth > 0")
-    assert page.evaluate("JSON.parse(localStorage.raptor_sightings).length") == 1
+    assert page.evaluate("JSON.parse(localStorage.raptor_archive).sightings.length") == 1
     assert page.locator("h2").inner_text() == "1"
     undo.tap()
     page.get_by_text("Tap again to confirm").tap()
@@ -62,7 +63,58 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     page.get_by_role("heading", name="0").wait_for()
     page.reload()
     page.get_by_role("heading", name="0").wait_for()
-    assert page.evaluate("JSON.parse(localStorage.raptor_sightings).length") == 1
+    assert page.evaluate("JSON.parse(localStorage.raptor_archive).sightings.length") == 1
+    def history():
+        page.locator("header button").tap()
+        page.get_by_text("Trips & backups").tap()
+        page.get_by_text("Trip history").wait_for()
+
+    page.set_viewport_size({"width": 320, "height": 480})
+    history()
+    previous = page.locator("section").filter(has_text="Sightings 1")
+    page.once("dialog", lambda dialog: dialog.accept("Morning watch"))
+    previous.get_by_text("Rename").tap()
+    previous.get_by_text("Resume").tap()
+    page.reload()
+    page.get_by_role("heading", name="1").wait_for()
+    history()
+    page.get_by_text("Morning watch").wait_for()
+    with page.expect_download() as backup:
+        page.get_by_text("Back up JSON").tap()
+    raw = backup.value.path().read_bytes()
+    data = json.loads(raw)
+    assert len(data["trips"]) == 2
+    assert len(data["sightings"]) == 1
+
+    def restore(content, expected):
+        with page.expect_file_chooser() as picker:
+            page.get_by_text("Restore JSON").tap()
+        picker.value.set_files({"name": "test.json", "mimeType": "application/json", "buffer": content})
+        page.get_by_role("status").filter(has_text=expected).wait_for()
+
+    def encode(**changes):
+        return json.dumps({**data, **changes}).encode()
+
+    restore(raw, "Trips added 0 · Sightings added 0")
+    restore(b"{", "Invalid JSON")
+    restore(encode(version=2), "Unsupported")
+    restore(encode(sightings=data["sightings"] * 2), "Duplicate")
+    restore(encode(sightings=[dict(data["sightings"][0], lat=100)]), "Invalid")
+    restore(encode(trips=[dict(t, name="Changed") for t in data["trips"]]), "Conflicting trip")
+    restore(encode(sightings=[dict(data["sightings"][0], timestamp=1)]), "Conflicting sighting")
+    assert page.evaluate("JSON.parse(localStorage.raptor_archive)") == data
+
+    # Fresh isolated browser storage, including a new empty trip.
+    page = browser.new_page(viewport={"width": 320, "height": 480}, is_mobile=True, has_touch=True)
+    page.goto(url)
+    history()
+    restore(raw, "Trips added 2 · Sightings added 1")
+    page.reload()
+    page.get_by_role("heading", name="1").wait_for()
+    restored = page.evaluate("JSON.parse(localStorage.raptor_archive)")
+    assert restored["currentTripId"] == data["currentTripId"]
+    assert restored["sightings"] == data["sightings"]
+    assert len(restored["trips"]) == 3
     desktop = browser.new_page(viewport={"width": 1280, "height": 800})
     desktop.goto(url)
     assert desktop.get_by_role("button", name="Add Raptor").bounding_box()["width"] == 256

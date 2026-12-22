@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Download, RotateCcw, MapPin, Loader2, AlertCircle, MoreVertical, Plus } from 'lucide-react';
 import { Sighting } from './types';
 
-const STORAGE_KEY = 'raptor_sightings';
+import {Archive, load, key, merge, newTrip} from './trips';
+import {History} from './History';
 
-const generateId = () => Math.random().toString(36).substring(2, 9);
+const generateId = () => crypto.randomUUID();
 
 function HawkIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -29,32 +30,47 @@ function HawkIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 export default function App() {
-  const [sightings, setSightings] = useState<Sighting[]>(() => {
+  const [initial] = useState(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
-    } catch (e) {
-      console.error('Failed to parse stored sightings', e);
-      return [];
+      const raw = localStorage.getItem(key);
+      return {data: load(raw), raw};
+    } catch {
+      return null;
     }
   });
+  if (!initial) return <p>Cannot read saved trips. Nothing was overwritten. Check browser storage and keep site data intact.</p>;
+  return <Tracker initial={initial}/>;
+}
 
-  const [currentTripId, setCurrentTripId] = useState(() => {
-    return localStorage.getItem('current_trip_id') || generateId();
-  });
-
+function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
+  const [data, setData] = useState(initial.data);
+  const latest = useRef(initial);
+  const [history, setHistory] = useState(false);
+  const {sightings, currentTripId} = data;
+  function save(next: Archive) {
+    const raw = JSON.stringify(next);
+    if (localStorage.getItem(key) !== latest.current.raw) {
+      throw new Error('Trips changed in another tab. Reload before continuing.');
+    }
+    localStorage.setItem(key, raw);
+    latest.current = {data: next, raw};
+    setData(next);
+  }
+  function commit(next: Archive) {
+    try { save(next); }
+    catch (error) { window.alert('Could not save. ' + error); }
+  }
+  function setSightings(update: (rows: Sighting[]) => Sighting[]) {
+    const current = latest.current.data;
+    commit({...current, sightings: update(current.sightings)});
+  }
   const [isAdding, setIsAdding] = useState(false);
   const [showUndoConfirm, setShowUndoConfirm] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
-  // Save to local storage whenever state changes
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sightings));
-  }, [sightings]);
-
-  useEffect(() => {
-    localStorage.setItem('current_trip_id', currentTripId);
-  }, [currentTripId]);
+    if (latest.current.raw === null) commit(initial.data);
+  }, []);
 
   const currentTripSightings = sightings.filter(s => s.tripId === currentTripId);
 
@@ -171,7 +187,7 @@ export default function App() {
         s.accuracy ?? '',
         s.locationStatus,
         s.locationError ?? '',
-      ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+      ].map(val => `"${String(typeof val === 'string' && /^[=+@\-\t\r]/.test(val) ? "'" + val : val).replace(/"/g, '""')}"`).join(',');
     });
 
     const csvContent = [headers.join(','), ...rows].join('\n');
@@ -186,6 +202,14 @@ export default function App() {
     document.body.removeChild(link);
   }, [sightings]);
 
+  if (history) return <History data={data} close={() => setHistory(false)} save={commit}
+    restore={text => {
+      const current = latest.current.data;
+      const next = merge(current, JSON.parse(text));
+      save(next);
+      return `Trips added ${next.trips.length - current.trips.length} · Sightings added ${next.sightings.length - current.sightings.length}. Existing matches skipped.`;
+    }}/>;
+
   return (
     <div className="bg-neutral-900 text-neutral-100 font-sans flex flex-col items-center">
       <div className="tracker w-full max-w-md flex flex-col shadow-2xl bg-neutral-900">
@@ -197,7 +221,7 @@ export default function App() {
           </div>
           <div className="relative">
             <button
-              onClick={() => setShowMenu(!showMenu)}
+              onClick={() => { setShowUndoConfirm(false); setShowMenu(!showMenu); }}
               className="p-2 text-neutral-300 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors active:scale-95"
             >
               <MoreVertical className="w-5 h-5" />
@@ -206,16 +230,21 @@ export default function App() {
             {showMenu && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)}></div>
-                <div className="absolute right-0 mt-2 w-48 bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl z-20 py-1 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-56 bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl z-20 py-1 overflow-hidden">
                   <button
                     onClick={() => {
-                      setCurrentTripId(generateId());
+                      const trip = newTrip();
+                      commit({...data, trips: [...data.trips, trip], currentTripId: trip.id});
                       setShowMenu(false);
                     }}
                     className="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-neutral-200 hover:bg-neutral-700 transition-colors text-left"
                   >
                     <Plus className="w-4 h-4" />
                     Start New Trip
+                  </button>
+                  <button className="w-full px-4 py-3 text-sm text-left hover:bg-neutral-700"
+                    onClick={() => { setHistory(true); setShowMenu(false); }}>
+                    Trips &amp; backups
                   </button>
                   <button
                     onClick={() => {
@@ -226,7 +255,7 @@ export default function App() {
                     className="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-neutral-200 hover:bg-neutral-700 disabled:opacity-50 disabled:hover:bg-transparent transition-colors text-left"
                   >
                     <Download className="w-4 h-4" />
-                    Export All Data
+                    Export All Data (CSV)
                   </button>
                 </div>
               </>
