@@ -28,3 +28,37 @@ After building, run `python -m pip install playwright` and
 `python -m playwright install chromium`, then `python test_pages.py`.
 The test serves dist under the project path and uses an isolated mobile
 browser with synthetic GPS to check offline reload and persistence.
+
+## Trips and backups
+
+From the three-dot menu, Start New Trip creates a dated trip and keeps
+the previous one, even when empty. Open Trips & backups to see counts,
+rename a trip or resume recording on it. Counts come from the sightings.
+
+Choose Back up JSON to download all trips, their sightings and the current
+selection. Wait for location acquisition to finish first. A pending GPS
+record stays pending in a snapshot. Keep files private, since they may
+contain precise locations. Store a copy outside the browser before changing
+devices or clearing data. CSV remains available for spreadsheets only.
+
+Restore JSON reads a local version 1 file, adds missing IDs, skips identical
+records and selects the backup's current trip. The existing empty starter
+trip also remains. Previously undone entries present in the file return.
+Back up before restoring. Invalid files, duplicate IDs within one file
+and differing records sharing an ID (including renamed trips) stop the
+entire import. Keep both versions in case of conflict. For name conflicts,
+rename the local trip to match the backup before retrying. There is no
+replace-all operation. Use one tab at a time and check for storage errors.
+
+### Upgrade and rollback
+
+Close old tracker tabs before using the update. On first launch, the app
+copies legacy sightings unchanged into raptor_archive, grouping by trip ID
+and estimating start times from earliest sightings. An empty current trip
+gets the migration time. Older empty trips had no stored record to recover.
+Unreadable records block migration. The original raptor_sightings and
+current_trip_id keys remain untouched, which requires extra storage space.
+
+A rollback sees only the old snapshot. Changes in an old build do not
+automatically merge into the archive. Export JSON before rollback and
+avoid recording in both versions. All records stay in local browser storage.
