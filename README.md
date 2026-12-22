@@ -62,3 +62,21 @@ current_trip_id keys remain untouched, which requires extra storage space.
 A rollback sees only the old snapshot. Changes in an old build do not
 automatically merge into the archive. Export JSON before rollback and
 avoid recording in both versions. All records stay in local browser storage.
+
+## Route maps and deletion
+
+In Trips & backups, choose Route map on any trip. The north-up diagram fits
+the saved GPS fixes to the screen. Previous and Next highlight each fix in
+time order, including repeated locations. Straight dashed lines bridge gaps
+between valid points and cannot establish the route traveled. This local
+plot uses no map tiles, network location requests or background tracking.
+
+Delete trip removes that trip and its sightings from the active archive.
+Clear all trips removes every trip and sighting from that archive. Check the
+counts and download a JSON backup before confirming. Deleting the current
+trip selects the most recently started remaining trip. Deleting another
+trip keeps the selection. Only deleting the last trip or clearing all
+creates a new empty current trip for one-tap recording. Cancel
+leaves the archive unchanged. There is no Undo for deletion. Restoring a
+backup can bring deleted entries back. Existing downloads and any legacy
+pre-migration snapshot described above remain separate from this archive.

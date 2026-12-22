@@ -104,6 +104,98 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     restore(encode(sightings=[dict(data["sightings"][0], timestamp=1)]), "Conflicting sighting")
     assert page.evaluate("JSON.parse(localStorage.raptor_archive)") == data
 
+    # Still offline at 320 x 480. Use synthetic points, including a repeat.
+    def archive():
+        return page.evaluate("JSON.parse(localStorage.raptor_archive)")
+
+    def tap(label):
+        page.get_by_role("button", name=label, exact=True).tap()
+
+    previous.get_by_text("Route map").tap()
+    page.get_by_text("1 mapped · 0 without usable GPS").wait_for()
+    tap("Close")
+    page.locator("section").filter(has_text="Sightings 0").get_by_text("Route map").tap()
+    page.get_by_text("No GPS points", exact=False).wait_for()
+    tap("Close")
+    sample = dict(id="sample", name="Sample", started=1000)
+    rows = [dict(id=f"fix{i}", tripId="sample", timestamp=1000*i,
+                 locationStatus="success", lat=0, lng=x)
+            for i, x in enumerate([179, 179, -179])]
+    rows.append(dict(id="missing", tripId="sample", timestamp=500,
+                     locationStatus="error"))
+    restore(encode(trips=[sample], sightings=rows[::-1], currentTripId="sample"),
+            "Trips added 1 · Sightings added 4")
+    card = page.locator("section").filter(has_text="Sample")
+    card.get_by_text("Route map").tap()
+    page.get_by_text("3 mapped · 1 without usable GPS").wait_for()
+    coords = page.locator("dialog polyline").get_attribute("points").split()
+    assert coords[0] == coords[1] and coords[0] != coords[2]
+    assert page.locator("dialog").evaluate("el => el.scrollWidth <= el.clientWidth")
+    tap("Next")
+    tap("Next")
+    page.get_by_text("3 / 3").wait_for()
+    tap("Previous")
+    tap("Close")
+    full = archive()
+    previous.get_by_text("Delete trip").tap()
+    page.get_by_text("Trips to delete 1 · Sightings to delete 1").wait_for()
+    tap("Cancel")
+    assert archive() == full
+    tap("Clear all trips")
+    page.get_by_text("Trips to delete 3 · Sightings to delete 5").wait_for()
+    with page.expect_download() as saved:
+        tap("Back up all trips first")
+    snapshot = saved.value.path().read_bytes()
+    assert json.loads(snapshot) == full
+    tap("Cancel")
+    assert archive() == full
+    previous.get_by_text("Delete trip").tap()
+    tap("Permanently delete trip")
+    page.get_by_role("status").filter(has_text="Deleted “Morning watch”. “Sample” is still current.").wait_for()
+    page.reload()
+    page.get_by_role("heading", name="4").wait_for()
+    assert archive()["currentTripId"] == "sample"
+    assert archive()["sightings"] == [s for s in full["sightings"] if s["tripId"] == "sample"]
+    history()
+    remaining = [t for t in archive()["trips"] if t["id"] != "sample"]
+    card.get_by_text("Delete trip").tap()
+    page.get_by_text("will become current", exact=False).wait_for()
+    tap("Cancel")
+    assert archive()["currentTripId"] == "sample"
+    card.get_by_text("Delete trip").tap()
+    tap("Permanently delete trip")
+    page.reload()
+    page.get_by_role("heading", name="0").wait_for()
+    assert archive()["trips"] == remaining and not archive()["sightings"]
+    assert archive()["currentTripId"] == remaining[0]["id"]
+    assert remaining[0]["name"] in page.locator("header").inner_text()
+    history()
+    tap("Delete trip")
+    tap("Permanently delete trip")
+    page.get_by_role("status").filter(has_text="Created and selected").wait_for()
+    assert len(archive()["trips"]) == 1 and archive()["currentTripId"] != remaining[0]["id"]
+    restore(snapshot, "Trips added 3 · Sightings added 5")
+    newest = max(archive()["trips"], key=lambda t: t["started"])
+    card.get_by_text("Delete trip").tap()
+    tap("Permanently delete trip")
+    page.get_by_role("status").filter(has_text=f'Deleted “Sample”. “{newest["name"]}” is now current.').wait_for()
+    assert archive()["currentTripId"] == newest["id"]
+    assert len(archive()["trips"]) == 3
+    restore(snapshot, "Trips added 1 · Sightings added 4")
+    tap("Clear all trips")
+    tap("Permanently clear all trips")
+    page.get_by_role("status").filter(has_text="Cleared all trips and sightings. Created and selected").wait_for()
+    page.reload()
+    page.get_by_role("heading", name="0").wait_for()
+    cleared = archive()
+    assert not cleared["sightings"] and len(cleared["trips"]) == 1
+    assert cleared["currentTripId"] == cleared["trips"][0]["id"]
+    add.tap()
+    page.get_by_text("Location secured").wait_for()
+    history()
+    restore(snapshot, "Trips added 3 · Sightings added 5")
+    assert len(archive()["sightings"]) == 6
+
     # Fresh isolated browser storage, including a new empty trip.
     page = browser.new_page(viewport={"width": 320, "height": 480}, is_mobile=True, has_touch=True)
     page.goto(url)
@@ -119,5 +211,11 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     desktop.goto(url)
     assert desktop.get_by_role("button", name="Add Raptor").bounding_box()["width"] == 256
     assert desktop.evaluate("document.documentElement.scrollHeight === innerHeight")
+    desktop.locator("header button").click()
+    desktop.get_by_text("Trips & backups").click()
+    desktop.get_by_text("Route map").click()
+    desktop.get_by_text("Close", exact=True).click()
+    desktop.get_by_text("Clear all trips").click()
+    desktop.get_by_text("Cancel").click()
     browser.close()
     server.shutdown()
