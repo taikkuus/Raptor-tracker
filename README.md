@@ -5,13 +5,20 @@ Run `npm run preview` and open http://localhost:4173/Raptor-tracker/.
 For development, `npm run dev` serves / without offline caching.
 The app uses one screen and has no nested routes.
 
-## Deploy after approval
+## GitHub Pages releases
 
-1. Merge the reviewed changes into main.
-2. In repository Settings → Pages → Build and deployment, select GitHub Actions as the source.
-3. In Actions → Deploy Raptor Tracker → Run workflow, select main and click Run workflow. Approve the github-pages environment if prompted.
-4. After success, open https://taikkuus.github.io/Raptor-tracker/ online.
-   Repeat step 3 for each release. Only dist is deployed.
+Every push to main, including a merged PR, starts Deploy Raptor Tracker.
+The workflow checks types, builds the site, and runs the Chromium tests
+before uploading dist. Only the deployment job can publish to Pages.
+Releases run one at a time. GitHub can replace a pending run with a newer
+one while the active release finishes.
+
+Keep Settings → Pages → Build and deployment set to GitHub Actions.
+Check Actions → Deploy Raptor Tracker for the commit and result.
+To retry the current release, choose Run workflow and select main.
+To roll back, revert the unwanted changes through a reviewed PR into main.
+The revert triggers deployment automatically. Manual runs also use main.
+After success, open https://taikkuus.github.io/Raptor-tracker/ online.
 
 ## Offline use and testing
 
