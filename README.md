@@ -99,3 +99,19 @@ Map imagery is best effort. If unavailable, the plot remains usable.
 Use the standard tiles for light interactive viewing only, respecting the
 [tile policy](https://operations.osmfoundation.org/policies/tiles/). The
 browser honors normal HTTP caching. No tile prefetch or offline tile packs.
+
+## Install on Android
+
+Open [Raptor Tracker](https://taikkuus.github.io/Raptor-tracker/) online
+in your usual browser and profile. Back up JSON before switching browsers.
+Installation is optional. Wait for the first online load before going offline.
+
+- [Chrome](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid)
+  — open ⋮, choose Install and create shortcut (or Add to Home screen),
+  then Install.
+- [Firefox](https://support.mozilla.org/en-US/kb/use-web-apps-firefox-android)
+  — open ⋮, choose Install, then Add automatically or place the icon.
+
+Launch from the amber magnifying glass icon. Check the current trip and
+count before recording. If an older version appears, refresh online, close
+all tracker windows and tabs, then reopen. Keep site storage intact.

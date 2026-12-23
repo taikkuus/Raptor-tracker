@@ -283,7 +283,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
             className="group relative aspect-square w-64 rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 transition duration-200 shadow-[0_0_40px_rgba(245,158,11,0.2)] hover:shadow-[0_0_60px_rgba(245,158,11,0.4)] active:scale-95 flex flex-col items-center justify-center gap-4"
           >
             <div className="absolute inset-0 rounded-full border-4 border-amber-500/30 scale-110 group-hover:scale-105 group-active:scale-100 transition-transform duration-300"></div>
-            <img src={import.meta.env.BASE_URL + "hawk-logo.png"} alt="Add Raptor" className="w-24 h-24 pixelated drop-shadow-md" onError={(e) => {
+            <img src={import.meta.env.BASE_URL + "raptor.png"} alt="" className="w-24 h-24 object-contain drop-shadow-md" onError={(e) => {
               e.currentTarget.style.display = 'none';
               e.currentTarget.nextElementSibling?.classList.remove('hidden');
             }} />

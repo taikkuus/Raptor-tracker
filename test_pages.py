@@ -39,6 +39,29 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     page.wait_for_function("navigator.serviceWorker.controller !== null")
     assert page.evaluate("navigator.serviceWorker.ready.then(r => r.scope)") == url
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    def check_install(tab):
+        session = tab.context.new_cdp_session(tab)
+        errors = session.send("Page.getInstallabilityErrors")["installabilityErrors"]
+        assert all(e["errorId"] == "in-incognito" for e in errors), errors
+        result = session.send("Page.getAppManifest")
+        assert result["url"] == url + "app.webmanifest" and not result["errors"]
+        manifest = json.loads(result["data"])
+        assert manifest["display"] == "standalone"
+        assert manifest["id"] == "/Raptor-tracker/"
+        assert manifest["start_url"] == manifest["scope"] == "./"
+        assert {(icon["purpose"], icon["sizes"]) for icon in manifest["icons"]} == {
+            (purpose, size) for purpose in ("any", "maskable") for size in ("192x192", "512x512")
+        }
+        for icon in manifest["icons"]:
+            size = tab.evaluate("""async src => {
+                const image = new Image()
+                image.src = src
+                await image.decode()
+                return image.naturalWidth + 'x' + image.naturalHeight
+            }""", url + icon["src"])
+            assert size == icon["sizes"]
+
+    check_install(page)
     undo = page.get_by_role("button", name="Undo Last Entry")
     # Simulate browser chrome changing height and a device with a bottom inset.
     page.add_style_tag(content=".tracker { padding-bottom: 24px; }")
@@ -247,6 +270,7 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     desktop.goto(url)
     assert desktop.get_by_role("button", name="Add Raptor").bounding_box()["width"] == 256
     assert desktop.evaluate("document.documentElement.scrollHeight === innerHeight")
+    check_install(desktop)
     desktop.locator("header button").click()
     desktop.get_by_text("Trips & backups").click()
     desktop.get_by_text("Route map").click()

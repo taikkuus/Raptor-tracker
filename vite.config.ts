@@ -13,7 +13,7 @@ export default defineConfig(({command, isPreview}) => {
       workbox: {
         cacheId: 'raptor-tracker',
         clientsClaim: true,
-        globPatterns: ['**/*.{html,js,css,png}'],
+        globPatterns: ['**/*.{html,js,css,png,webmanifest}'],
         navigateFallback: null,
       },
     })],
