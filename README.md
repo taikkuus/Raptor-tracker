@@ -115,3 +115,15 @@ Installation is optional. Wait for the first online load before going offline.
 Launch from the amber magnifying glass icon. Check the current trip and
 count before recording. If an older version appears, refresh online, close
 all tracker windows and tabs, then reopen. Keep site storage intact.
+
+### Refresh a Firefox home screen icon
+
+After an icon update, back up JSON in Trips & backups and verify the file
+in Downloads. In the same Firefox profile, open the live site online,
+refresh, then close all tracker windows and tabs and reopen the site.
+If the launcher still shows the old icon, long-press the shortcut and
+choose **Remove** or **Remove from Home** only. Re-add it from the Firefox
+menu using Install or Add to Home screen. If only Uninstall is offered,
+stop and leave the icon in place. Do not uninstall Firefox or clear site
+data or app storage. Check the selected trip and count after reopening.
+The launcher controls the badge and may keep a cached icon.
