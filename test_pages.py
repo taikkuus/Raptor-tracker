@@ -20,6 +20,17 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
         viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True,
         permissions=["geolocation"], geolocation={"latitude": 0, "longitude": 0},
     )
+    requests = []
+    fail_tiles = False
+
+    def tile(route):
+        requests.append(route.request)
+        if fail_tiles:
+            route.abort()
+        else:
+            route.fulfill(content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>')
+
+    context.route("https://tile.openstreetmap.org/**", tile)
     page = context.new_page()
     page.set_default_timeout(10000)
     page.goto(url)
@@ -135,6 +146,31 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     tap("Next")
     page.get_by_text("3 / 3").wait_for()
     tap("Previous")
+    tap("Close")
+    context.set_offline(False)
+    card.get_by_text("Route map").tap()
+    page.locator("dialog polyline").wait_for(state="attached")
+    assert not requests
+    tap("Load street map")
+    page.locator(".leaflet-tile-loaded").first.wait_for()
+    assert requests and requests[0].headers["referer"] == url.split("/Raptor")[0] + "/"
+    assert page.get_by_text("OpenStreetMap contributors").is_visible()
+    assert page.locator("dialog").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator(".leaflet-control-zoom-in").tap()
+    page.wait_for_timeout(400)
+    tap("Fit route")
+    tap("Next")
+    page.get_by_text("2 / 3").wait_for()
+    tap("Offline plot")
+    page.locator("dialog polyline").wait_for(state="attached")
+    tap("Close")
+    previous.get_by_text("Route map").tap()
+    fail_tiles = True
+    tap("Load street map")
+    page.get_by_text("Street map unavailable", exact=False).wait_for()
+    context.set_offline(True)
+    tap("Load street map")
+    page.locator("dialog polyline").wait_for(state="attached")
     tap("Close")
     full = archive()
     previous.get_by_text("Delete trip").tap()

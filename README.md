@@ -80,3 +80,22 @@ creates a new empty current trip for one-tap recording. Cancel
 leaves the archive unchanged. There is no Undo for deletion. Restoring a
 backup can bring deleted entries back. Existing downloads and any legacy
 pre-migration snapshot described above remain separate from this archive.
+
+### Optional street map
+
+Route map opens on the offline plot. Choose **Load street map** to request
+the visible area from OpenStreetMap for this view. Requests reveal your IP
+address, app origin and viewed area, which can indicate sensitive locations.
+Trip records, GPS arrays and timestamps are never submitted to the provider.
+Leave the plot offline for sensitive trips. Closing the map resets consent.
+
+Pinch or use +/− to zoom, drag to pan, and tap Fit route to reset the view.
+Tap a marker or step through fixes with Previous and Next. The orange marker
+shows the selected fix. The dashed path connects observations across gaps.
+Map imagery is best effort. If unavailable, the plot remains usable.
+
+[Leaflet](https://leafletjs.com/) is bundled locally (see public/leaflet-license.txt).
+[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Use the standard tiles for light interactive viewing only, respecting the
+[tile policy](https://operations.osmfoundation.org/policies/tiles/). The
+browser honors normal HTTP caching. No tile prefetch or offline tile packs.
