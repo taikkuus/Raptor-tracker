@@ -1,3 +1,4 @@
+import {count} from './analytics';
 import {newestFirst, sightingCount, tripTitle} from './tripList';
 import {SightingsMap} from './SightingsMap';
 import {Statistics} from './Statistics';
@@ -16,6 +17,7 @@ export function History({data, save, restore, close}: {
   function open(next: NonNullable<typeof panel>) {
     setPanel(next);
     dialog.current?.showModal();
+    if ('stats' in next) count('stats');
   }
   const target = panel && 'remove' in panel ? panel.remove : null;
   const affected = target ? data.sightings.filter(s => s.tripId === target.id) : data.sightings;

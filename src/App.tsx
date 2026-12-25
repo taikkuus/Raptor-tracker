@@ -1,3 +1,5 @@
+import {AnalyticsSettings} from './AnalyticsSettings';
+import {count} from './analytics';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Download, RotateCcw, MapPin, Loader2, AlertCircle, MoreVertical, Plus } from 'lucide-react';
 import { Sighting } from './types';
@@ -333,7 +335,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
                     Start New Trip
                   </button>
                   <button className="w-full px-4 py-3 text-sm text-left hover:bg-neutral-700"
-                    onClick={() => { setNotice(''); setHistory(true); setShowMenu(false); }}>
+                    onClick={() => { setNotice(''); setHistory(true); count('history'); setShowMenu(false); }}>
                     Trips &amp; backups
                   </button>
                   <button
@@ -361,6 +363,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
                     </select>
                   </label>
                   <p className="px-3 pb-3 text-xs text-neutral-300">Uses local days. Empty trips stay active. Resuming or restoring a trip keeps it active today.</p>
+                  <AnalyticsSettings/>
                 </div>
               </>
             )}
