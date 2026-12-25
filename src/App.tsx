@@ -2,7 +2,8 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Download, RotateCcw, MapPin, Loader2, AlertCircle, MoreVertical, Plus } from 'lucide-react';
 import { Sighting } from './types';
 
-import {Archive, load, key, merge, newTrip} from './trips';
+import {Archive, load, key, merge} from './trips';
+import {choice, choiceKey, modeKey, modes, needsTrip, readMode, startTrip} from './daily';
 import {History} from './History';
 
 const generateId = () => crypto.randomUUID();
@@ -74,16 +75,85 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
 
   const currentTripSightings = sightings.filter(s => s.tripId === currentTripId);
 
-  const addSighting = useCallback(() => {
-    // Optimistically create the sighting
+  const [mode, setMode] = useState(readMode);
+  const prompt = useRef<HTMLDialogElement>(null);
+  const pending = useRef<{time: number; add: boolean} | null>(null);
+  const [addingFromPrompt, setAddingFromPrompt] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  function remember(id: string, time: number) {
+    try { localStorage.setItem(choiceKey, choice(id, time)); }
+    catch { window.alert('Could not remember this trip choice for today.'); }
+  }
+
+  function checkDay(add = false) {
+    if (pending.current) return;
+    const time = Date.now();
+    const current = latest.current.data;
+    const setting = readMode();
+    setMode(setting);
+    const due = setting !== 'manual' && needsTrip(current, time, localStorage.getItem(choiceKey));
+    if (due && setting === 'ask') {
+      pending.current = {time, add};
+      setAddingFromPrompt(add);
+      setShowMenu(false);
+      setShowUndoConfirm(false);
+      prompt.current!.showModal();
+    } else if (add || due) {
+      finish(time, add, due);
+    }
+  }
+
+  useEffect(() => {
+    if (history) return;
+    const check = () => {
+      if (!document.hidden) checkDay();
+    };
+    check();
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [history]);
+
+  function answer(create: boolean | null) {
+    const request = pending.current;
+    if (!request) return;
+    prompt.current!.close();
+    pending.current = null;
+    const {time, add} = request;
+    if (create === null) {
+      setNotice('Cancelled · No sighting added');
+      return;
+    }
+    if (!create) remember(latest.current.data.currentTripId, time);
+    finish(time, add, create);
+  }
+
+  function finish(time: number, add: boolean, create: boolean) {
+    const current = latest.current.data;
+    const target = create ? startTrip(current, time) : current;
+    setShowUndoConfirm(false);
+    setNotice(create ? 'New trip' : '');
+    if (!add) {
+      if (create && !commit(target)) setNotice('');
+      return;
+    }
     const newSighting: Sighting = {
       id: generateId(),
-      tripId: currentTripId,
-      timestamp: Date.now(),
+      tripId: target.currentTripId,
+      timestamp: time,
       locationStatus: 'pending',
     };
 
-    setSightings((prev) => [newSighting, ...prev]);
+    if (!commit({...target, sightings: [newSighting, ...target.sightings]})) {
+      setNotice('No sighting added');
+      return;
+    }
     setIsAdding(true);
 
     // Fetch location
@@ -146,27 +216,25 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
       );
       setIsAdding(false);
     }
-  }, [currentTripId]);
+  }
 
-  const undoLastSighting = useCallback(() => {
-    if (currentTripSightings.length === 0) return;
-    
-    if (!showUndoConfirm) {
+  const undoId = useRef<string | null>(null);
+  const undoTimer = useRef<number | undefined>(undefined);
+  function undoLastSighting() {
+    const current = latest.current.data;
+    const last = current.sightings.find(s => s.tripId === current.currentTripId);
+    if (!last) return;
+    window.clearTimeout(undoTimer.current);
+    if (!showUndoConfirm || undoId.current !== last.id) {
+      undoId.current = last.id;
       setShowUndoConfirm(true);
-      setTimeout(() => setShowUndoConfirm(false), 3000);
+      undoTimer.current = window.setTimeout(() => setShowUndoConfirm(false), 3000);
       return;
     }
-    
-    const indexToRemove = sightings.findIndex(s => s.tripId === currentTripId);
-    if (indexToRemove !== -1) {
-      setSightings(prev => {
-        const next = [...prev];
-        next.splice(indexToRemove, 1);
-        return next;
-      });
-    }
+    undoId.current = null;
+    setSightings(rows => rows.filter(row => row.id !== last.id));
     setShowUndoConfirm(false);
-  }, [currentTripSightings.length, sightings, currentTripId, showUndoConfirm]);
+  }
 
   const exportToCSV = useCallback(() => {
     if (sightings.length === 0) {
@@ -203,11 +271,17 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
   }, [sightings]);
 
   const currentName = data.trips.find(t => t.id === currentTripId)?.name;
-  if (history) return <History data={data} close={() => setHistory(false)} save={commit}
+  if (history) return <History data={data} close={() => setHistory(false)} save={next => {
+    const changed = next.currentTripId !== latest.current.data.currentTripId;
+    if (!commit(next)) return false;
+    if (changed) remember(next.currentTripId, Date.now());
+    return true;
+  }}
     restore={text => {
       const current = latest.current.data;
       const next = merge(current, JSON.parse(text));
       save(next);
+      remember(next.currentTripId, Date.now());
       return `Trips added ${next.trips.length - current.trips.length} · Sightings added ${next.sightings.length - current.sightings.length}. Existing matches skipped.`;
     }}/>;
 
@@ -215,14 +289,28 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
     <div className="bg-neutral-900 text-neutral-100 font-sans flex flex-col items-center">
       <div className="tracker w-full max-w-md flex flex-col shadow-2xl bg-neutral-900">
         
+        <dialog ref={prompt} aria-labelledby="daily-title"
+          onCancel={event => { event.preventDefault(); answer(addingFromPrompt ? null : false); }}
+          className="m-auto w-80 max-w-[90vw] rounded-xl bg-neutral-800 text-white p-5 backdrop:bg-black/75">
+          <p id="daily-title" className="font-bold text-lg">Start a new trip today?</p>
+          <p className="my-3 break-words">Current · {currentName}</p>
+          <p className="text-sm text-neutral-300">{addingFromPrompt
+            ? 'Your sighting will be added to the trip you choose.'
+            : 'Your choice applies for today.'}</p>
+          <button className="mt-4 w-full rounded-lg bg-amber-400 text-black p-3" onClick={() => answer(true)}>Start a new trip</button>
+          <button className="w-full p-3" onClick={() => answer(false)}>Continue current trip</button>
+          {addingFromPrompt && <button className="w-full p-3" onClick={() => answer(null)}>Cancel sighting</button>}
+        </dialog>
+
         {/* Header */}
         <header className="flex items-center justify-between px-6 py-[var(--space)] border-b border-neutral-800">
           <div className="min-w-0 pr-3 text-amber-400">
             <h1 className="text-lg leading-5 font-bold tracking-tight text-neutral-100">Raptor Tracker</h1>
-            <p className="truncate text-xs">Current · {currentName}</p>
+            <p role="status" className="truncate text-xs">{notice || 'Current'} · {currentName}</p>
           </div>
           <div className="relative">
             <button
+              aria-label="Trip menu and settings" aria-expanded={showMenu}
               onClick={() => { setShowUndoConfirm(false); setShowMenu(!showMenu); }}
               className="p-2 text-neutral-300 bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors active:scale-95"
             >
@@ -232,12 +320,11 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
             {showMenu && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)}></div>
-                <div className="absolute right-0 mt-2 w-56 bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl z-20 py-1 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-80 max-w-[85vw] max-h-[75dvh] overflow-y-auto bg-neutral-800 border border-neutral-700 rounded-xl shadow-xl z-20 py-1">
                   <p className="px-4 py-2 text-sm text-amber-400 break-words">Current · {currentName}</p>
                   <button
                     onClick={() => {
-                      const trip = newTrip();
-                      commit({...data, trips: [...data.trips, trip], currentTripId: trip.id});
+                      finish(Date.now(), false, true);
                       setShowMenu(false);
                     }}
                     className="w-full flex items-center gap-2 px-4 py-3 text-sm font-medium text-neutral-200 hover:bg-neutral-700 transition-colors text-left"
@@ -246,7 +333,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
                     Start New Trip
                   </button>
                   <button className="w-full px-4 py-3 text-sm text-left hover:bg-neutral-700"
-                    onClick={() => { setHistory(true); setShowMenu(false); }}>
+                    onClick={() => { setNotice(''); setHistory(true); setShowMenu(false); }}>
                     Trips &amp; backups
                   </button>
                   <button
@@ -260,6 +347,20 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
                     <Download className="w-4 h-4" />
                     Export All Data (CSV)
                   </button>
+                  <label className="block border-t border-neutral-700 p-3 text-sm">
+                    Daily trip settings
+                    <select className="mt-2 w-full rounded bg-neutral-900 px-1 py-3 text-white" value={mode}
+                      onChange={event => {
+                        try { localStorage.setItem(modeKey, event.target.value); }
+                        catch { window.alert('Could not save daily trip settings.'); return; }
+                        setShowMenu(false);
+                        checkDay();
+                      }}>
+                      {Object.entries(modes).map(([value, label]) =>
+                        <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <p className="px-3 pb-3 text-xs text-neutral-300">Uses local days. Empty trips stay active. Resuming or restoring a trip keeps it active today.</p>
                 </div>
               </>
             )}
@@ -279,7 +380,7 @@ function Tracker({initial}: {initial: {data: Archive; raw: string | null}}) {
           </div>
 
           <button
-            onClick={addSighting}
+            onClick={() => checkDay(true)}
             className="group relative aspect-square w-64 rounded-full bg-amber-500 hover:bg-amber-400 active:bg-amber-600 transition duration-200 shadow-[0_0_40px_rgba(245,158,11,0.2)] hover:shadow-[0_0_60px_rgba(245,158,11,0.4)] active:scale-95 flex flex-col items-center justify-center gap-4"
           >
             <div className="absolute inset-0 rounded-full border-4 border-amber-500/30 scale-110 group-hover:scale-105 group-active:scale-100 transition-transform duration-300"></div>
