@@ -125,8 +125,8 @@ export function SightingsMap({data, trips, counts, close}: {
         <input type="checkbox" className="size-5 shrink-0 accent-amber-400" checked={selected.includes(t.id)}
           onChange={e => setSelected(e.target.checked ? [...selected,t.id] : selected.filter(id => id !== t.id))}/>
         <span className="min-w-0 break-words">
-          <strong className="block">{sightingCount(counts.get(t.id) ?? 0)}</strong>
-          <span className="text-neutral-300">{tripTitle(t)}</span>
+          <strong className="block">{tripTitle(t)}</strong>
+          <span className="text-neutral-300">{sightingCount(counts.get(t.id) ?? 0)}</span>
         </span>
       </label>)}
     </details>

@@ -321,6 +321,8 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     dialog.get_by_text("8 of 10 mapped").wait_for()
     dialog.get_by_text("Choose trips").tap()
     check_order(dialog.locator("label").all_inner_texts())
+    assert dialog.locator("label strong").nth(2).inner_text().startswith("East ridge ·")
+    assert dialog.get_by_label("East ridge").locator("..").inner_text().splitlines()[-1] == "3 sightings"
     assert dialog.locator("input:checked").count() == 4
     assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
     dialog.get_by_text("None", exact=True).tap()
