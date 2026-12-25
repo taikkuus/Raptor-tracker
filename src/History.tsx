@@ -1,3 +1,4 @@
+import {Statistics} from './Statistics';
 import {useRef, useState} from 'react';
 import {RouteMap} from './RouteMap';
 import {newTrip, type Trip, type Archive} from './trips';
@@ -9,7 +10,7 @@ export function History({data, save, restore, close}: {
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [panel, setPanel] = useState<{map: Trip} | {remove: Trip | null} | null>(null);
+  const [panel, setPanel] = useState<{stats: Trip} | {map: Trip} | {remove: Trip | null} | null>(null);
   function open(next: NonNullable<typeof panel>) {
     setPanel(next);
     dialog.current?.showModal();
@@ -82,6 +83,7 @@ export function History({data, save, restore, close}: {
         </div>
         <div className="flex justify-between border-t border-neutral-700">
           <button className="py-3 text-amber-400" onClick={() => open({map: t})}>Route map</button>
+          <button className="py-3 text-amber-400" onClick={() => open({stats: t})}>Stats</button>
           <button className="py-3 text-red-300" onClick={() => open({remove: t})}>Delete trip</button>
         </div>
       </section>)}
@@ -90,7 +92,8 @@ export function History({data, save, restore, close}: {
     <dialog ref={dialog} onClose={() => setPanel(null)}
       className="m-auto w-[92%] max-w-md rounded-xl bg-neutral-800 text-white p-4 backdrop:bg-black/80"
       aria-labelledby="panel-title">
-      {panel && ('map' in panel ? <>
+      {panel && ('stats' in panel ? <Statistics data={data} selected={panel.stats}
+        select={stats => setPanel({stats})} close={() => dialog.current?.close()}/> : 'map' in panel ? <>
         <div className="flex justify-between items-center mb-2">
           <h2 id="panel-title" className="font-bold break-all">{panel.map.name}</h2>
           <button className="p-3 text-amber-400" onClick={() => dialog.current?.close()}>Close</button>
