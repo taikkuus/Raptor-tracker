@@ -292,5 +292,42 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     desktop.get_by_text("Close", exact=True).click()
     desktop.get_by_text("Clear all trips").click()
     desktop.get_by_text("Cancel").click()
+    page = browser.new_page(viewport={"width": 320, "height": 420}, is_mobile=True, has_touch=True)
+    page.context.route("https://tile.openstreetmap.org/**", tile)
+    requests.clear()
+    page.goto(url)
+    history()
+    restore(Path("docs/demo.json").read_bytes(), "Trips added 3 · Sightings added 10")
+    page.context.set_offline(True)
+    page.get_by_text("Sightings map", exact=True).tap()
+    dialog = page.locator("dialog")
+    markers = dialog.locator(".cluster-count")
+    markers.first.wait_for()
+    assert sorted(markers.all_text_contents()) == ["2", "6"]
+    assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
+    dialog.get_by_text("8 of 10 mapped").wait_for()
+    dialog.get_by_text("Choose trips").tap()
+    dialog.get_by_text("None", exact=True).tap()
+    dialog.get_by_text("Choose at least one trip.").wait_for()
+    dialog.get_by_label("No fix").check()
+    dialog.get_by_text("0 of 1 mapped").wait_for()
+    assert markers.count() == 0
+    dialog.get_by_label("No fix").uncheck()
+    dialog.get_by_label("West ridge").check()
+    dialog.get_by_text("5 of 6 mapped").wait_for()
+    markers.first.wait_for()
+    assert sorted(markers.all_text_contents()) == ["1", "4"]
+    dialog.get_by_text("All trips").tap()
+    dialog.get_by_text("Choose trips").tap()
+    dialog.get_by_text("Fit all").tap()
+    assert sorted(markers.all_text_contents()) == ["2", "6"]
+    assert not requests
+    page.context.set_offline(False)
+    fail_tiles = False
+    dialog.get_by_text("Load street map").tap()
+    dialog.locator(".leaflet-tile-loaded").first.wait_for()
+    assert requests
+    dialog.get_by_text("Hide street map").tap()
+    dialog.get_by_text("Close", exact=True).tap()
     browser.close()
     server.shutdown()

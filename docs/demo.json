@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "currentTripId": "demo0",
+  "trips": [
+    {
+      "id": "demo0",
+      "name": "West ridge",
+      "started": 1700000000000
+    },
+    {
+      "id": "demo1",
+      "name": "East ridge",
+      "started": 1700086400000
+    },
+    {
+      "id": "demo2",
+      "name": "No fix",
+      "started": 1700172800000
+    }
+  ],
+  "sightings": [
+    {
+      "id": "demo0_0",
+      "tripId": "demo0",
+      "timestamp": 1700000000000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": 179.98
+    },
+    {
+      "id": "demo0_1",
+      "tripId": "demo0",
+      "timestamp": 1700000060000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": 179.98
+    },
+    {
+      "id": "demo0_2",
+      "tripId": "demo0",
+      "timestamp": 1700000120000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": 179.98
+    },
+    {
+      "id": "demo0_3",
+      "tripId": "demo0",
+      "timestamp": 1700000180000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": 179.98
+    },
+    {
+      "id": "demo0_4",
+      "tripId": "demo0",
+      "timestamp": 1700000240000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": 179.981
+    },
+    {
+      "id": "demo0_5",
+      "tripId": "demo0",
+      "timestamp": 1700000300000,
+      "locationStatus": "error"
+    },
+    {
+      "id": "demo1_0",
+      "tripId": "demo1",
+      "timestamp": 1700086400000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": -179.98
+    },
+    {
+      "id": "demo1_1",
+      "tripId": "demo1",
+      "timestamp": 1700086460000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": -179.98
+    },
+    {
+      "id": "demo1_2",
+      "tripId": "demo1",
+      "timestamp": 1700086520000,
+      "locationStatus": "success",
+      "lat": 12,
+      "lng": 179.98
+    },
+    {
+      "id": "demo2_0",
+      "tripId": "demo2",
+      "timestamp": 1700172800000,
+      "locationStatus": "error"
+    }
+  ]
+}
