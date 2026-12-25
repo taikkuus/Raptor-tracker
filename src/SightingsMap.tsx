@@ -1,7 +1,8 @@
+import {sightingCount, tripTitle} from './tripList';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import L from 'leaflet';
 import {addStreets} from './StreetMap';
-import type {Archive} from './trips';
+import type {Archive, Trip} from './trips';
 import type {Sighting} from './types';
 
 function positions(rows: Sighting[]): L.LatLngTuple[] {
@@ -98,8 +99,13 @@ function Plot({points}: {points: L.LatLngTuple[]}) {
   </>;
 }
 
-export function SightingsMap({data,close}: {data:Archive; close:()=>void}) {
-  const ids = data.trips.map(t => t.id);
+export function SightingsMap({data, trips, counts, close}: {
+  data: Archive;
+  trips: Trip[];
+  counts: ReadonlyMap<string, number>;
+  close: () => void;
+}) {
+  const ids = trips.map(t => t.id);
   const [selected,setSelected] = useState(ids);
   const rows = useMemo(() => {
     const active = new Set(selected);
@@ -115,10 +121,13 @@ export function SightingsMap({data,close}: {data:Archive; close:()=>void}) {
       <summary className="cursor-pointer py-3 text-amber-400">Choose trips ({selected.length} of {ids.length})</summary>
       <button className="p-3" onClick={() => setSelected(ids)}>All trips</button>
       <button className="p-3" onClick={() => setSelected([])}>None</button>
-      {data.trips.map(t => <label key={t.id} className="flex items-center gap-3 py-3 break-all">
+      {trips.map(t => <label key={t.id} className="flex items-center gap-3 py-3 border-t border-neutral-700">
         <input type="checkbox" className="size-5 shrink-0 accent-amber-400" checked={selected.includes(t.id)}
           onChange={e => setSelected(e.target.checked ? [...selected,t.id] : selected.filter(id => id !== t.id))}/>
-        {t.name} · {new Date(t.started).toLocaleString()}
+        <span className="min-w-0 break-words">
+          <strong className="block">{sightingCount(counts.get(t.id) ?? 0)}</strong>
+          <span className="text-neutral-300">{tripTitle(t)}</span>
+        </span>
       </label>)}
     </details>
     <p role="status">{!selected.length ? 'Choose at least one trip.' :
