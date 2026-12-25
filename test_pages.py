@@ -350,5 +350,77 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     assert requests
     dialog.get_by_text("Hide street map").tap()
     dialog.get_by_text("Close", exact=True).tap()
+
+    # Local midnight during an active session, without a focus event.
+    daily = browser.new_page(viewport={"width": 320, "height": 480}, has_touch=True,
+                             is_mobile=True, timezone_id="America/Los_Angeles")
+    daily.set_default_timeout(4000)
+    daily.clock.set_fixed_time("2026-03-08T07:59:59Z")
+    daily.goto(url)
+    record = daily.get_by_role("button", name="Add Raptor")
+    menu = daily.locator("header button")
+    def mode(value):
+        menu.tap()
+        daily.get_by_label("Daily trip settings").select_option(value)
+
+    def archive():
+        return daily.evaluate("JSON.parse(localStorage.raptor_archive)")
+
+    record.tap()
+    original = archive()
+    mode("ask")
+    daily.clock.set_fixed_time("2026-03-08T08:00:00Z")
+    record.tap()
+    daily.get_by_text("Cancel sighting").tap()
+    assert len(archive()["sightings"]) == 1
+    record.tap()
+    daily.get_by_text("Start a new trip", exact=True).tap()
+    assert len(archive()["trips"]) == 2
+    assert daily.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    record.evaluate("button => {button.click(); button.click()}")
+    rows = archive()["sightings"]
+    assert len(rows) == 4 and all(s["tripId"] == archive()["currentTripId"] for s in rows[:3])
+    daily.get_by_text("Undo Last Entry").tap()
+    daily.get_by_text("Tap again to confirm").tap()
+    assert [s["id"] for s in archive()["sightings"]] == [s["id"] for s in rows[1:]]
+    menu.tap()
+    daily.get_by_text("Trips & backups").tap()
+    daily.get_by_text("Resume").tap()
+    daily.reload()
+    record.wait_for()
+    assert not daily.locator("dialog").is_visible()
+    assert archive()["currentTripId"] == original["currentTripId"]
+    daily.clock.set_fixed_time("2026-03-09T07:00:00Z")
+    daily.evaluate("window.dispatchEvent(new Event('focus'))")
+    daily.get_by_text("Continue current trip").tap()
+    daily.reload()
+    record.wait_for()
+    mode("auto")
+    assert len(archive()["trips"]) == 2
+    daily.clock.set_fixed_time("2026-03-10T07:00:00Z")
+    record.tap()
+    assert len(archive()["trips"]) == 3
+    assert archive()["sightings"][0]["tripId"] == archive()["currentTripId"]
+    daily.clock.set_fixed_time("2026-03-11T07:00:00Z")
+    daily.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    daily.reload()
+    record.wait_for()
+    assert len(archive()["trips"]) == 4
+    daily.clock.set_fixed_time("2026-03-12T07:00:00Z")
+    daily.reload()
+    record.wait_for()
+    assert len(archive()["trips"]) == 4
+    menu.tap()
+    daily.get_by_text("Trips & backups").tap()
+    original["sightings"] = []
+    daily.locator("input[type=file]").set_input_files({
+        "name": "restore.json", "mimeType": "application/json", "buffer": json.dumps(original).encode()
+    })
+    daily.get_by_text("Existing matches skipped", exact=False).wait_for()
+    daily.get_by_text("Done").tap()
+    daily.reload()
+    record.wait_for()
+    assert archive()["currentTripId"] == original["currentTripId"] and len(archive()["trips"]) == 4
+
     browser.close()
     server.shutdown()
