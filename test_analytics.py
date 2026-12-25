@@ -9,10 +9,6 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 PROD = "https://taikkuus.github.io/Raptor-tracker/"
-PIXEL = "https://synthetic-test.goatcounter.com/count?"
-VISIT = PIXEL + "p=/Raptor-tracker/&ns=true"
-HISTORY = PIXEL + "p=open-history&e=true&ns=true"
-STATS = PIXEL + "p=open-stats&e=true&ns=true"
 
 
 def exercise(browser, root, url, enabled=False, signal=None):
@@ -73,11 +69,15 @@ def exercise(browser, root, url, enabled=False, signal=None):
 
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as directory:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    for code in ["", "bad.example/path", "synthetic-test"]:
+    for code in ["", "0", "bad.example/path", "raptor-tracker", "synthetic-test"]:
         root = Path(directory) / "site"
         subprocess.run(["npm", "run", "build", "--", "--outDir", str(root), "--emptyOutDir"],
                        env={**os.environ, "GOATCOUNTER_CODE": code}, check=True)
-        exercise(browser, root, PROD, code == "synthetic-test")
+        PIXEL = f"https://{code}.goatcounter.com/count?"
+        VISIT = PIXEL + "p=/Raptor-tracker/&ns=true"
+        HISTORY = PIXEL + "p=open-history&e=true&ns=true"
+        STATS = PIXEL + "p=open-stats&e=true&ns=true"
+        exercise(browser, root, PROD, code in ("raptor-tracker", "synthetic-test"))
     for url in ["http://localhost:3000/Raptor-tracker/", "https://preview.invalid/Raptor-tracker/",
                 PROD + "branch/", PROD.replace("https:", "http:")]:
         exercise(browser, root, url)

@@ -152,21 +152,25 @@ For an isolated review, run `npm ci`, `npm run build`, then
 
 ## Optional hosted GoatCounter
 
-Analytics defaults to off. To enable after merge:
+The main-branch Pages workflow uses the public site code `raptor-tracker`
+when the Actions variable is unset or empty. Merging starts the normal
+deployment. No setup or token is required. Local and non-publishing
+builds have no default, and preview origins never count.
 
-1. In your hosted GoatCounter site settings, copy the public site code
-   (the part before `.goatcounter.com`). Turn off location and other
-   unnecessary data collection in the dashboard.
-2. In this GitHub repository go to **Settings → Secrets and variables →
-   Actions → Variables → New repository variable**. Name it
-   `GOATCOUNTER_CODE` and enter only the code. Use 2–50 lowercase letters,
-   digits or internal hyphens. Never supply a URL, API token or secret.
-   Missing or malformed codes disable counting. Check spelling carefully,
-   since the build cannot verify site ownership.
-3. Choose **Actions → Deploy Raptor Tracker → Run workflow → main →
-   Run workflow**. Changes to variables alone do not publish a build.
-   To disable, delete the variable and repeat this deployment. Close all
-   tracker windows and reopen online to pick up the new cached version.
+To override or disable production counting:
+
+1. Open **Settings → Secrets and variables → Actions → Variables** in
+   this repository. Edit `GOATCOUNTER_CODE` or select **New repository
+   variable** and use that name.
+2. Set **`0` to disable** or enter a public hosted site code (2–50
+   lowercase letters, digits or internal hyphens). A malformed nonempty
+   value disables counting. Never enter a URL, secret or API token.
+   Check spelling because the build cannot verify site ownership.
+   Deleting the variable restores the default.
+3. Save and choose **Actions → Deploy Raptor Tracker → Run workflow →
+   main → Run workflow**. Changing variables alone does not publish.
+   Alternatively, revert the analytics PR on main to remove the client.
+   Close all tracker windows and reopen online to pick up the new build.
 
 Only https://taikkuus.github.io/Raptor-tracker/ counts. Each online app load
 counts once, including reloads. Opening Trips & backups counts `open-history`
