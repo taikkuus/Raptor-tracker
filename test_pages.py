@@ -163,7 +163,9 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     before = archive()
     card.get_by_text("Stats").tap()
     stats = page.get_by_role("dialog", name="Trip statistics")
-    stats.get_by_text("Busiest third · Early").wait_for()
+    stats.get_by_text("Busiest third · Beginning").wait_for()
+    for label in ("Beginning", "Middle", "End"):
+        assert stats.get_by_text(label, exact=True).evaluate("el => el.scrollWidth <= el.clientWidth")
     stats.locator("p").get_by_text("4 sightings · 2.0 per hour").wait_for()
     assert stats.evaluate("""el => el.scrollWidth <= el.clientWidth &&
         el.getBoundingClientRect().bottom <= visualViewport.height""")

@@ -2,7 +2,7 @@ import {useRef} from 'react';
 import {statistics} from './metrics';
 import type {Archive, Trip} from './trips';
 
-const labels = ['Early', 'Middle', 'Late'];
+const labels = ['Beginning', 'Middle', 'End'];
 const format = (rate: number) => rate < 0.1 ? '<0.1' : rate.toLocaleString(undefined, {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 });
@@ -33,7 +33,7 @@ export function Statistics({data, selected, select, close}: {
           <p>Busiest third{busiest.length > 1 ? ' (tie)' : ''} · {busiest.join(', ')}</p>
           {window.thirds.map((count,i) =>
             <div key={i} className="flex items-center gap-2">
-              <span className="w-12">{labels[i]}</span>
+              <span className="w-20 shrink-0">{labels[i]}</span>
               <div className="grow rounded bg-neutral-700" aria-hidden="true">
                 <div className="rounded bg-amber-400 h-2" style={{width: count * 100 / peak + '%'}}/>
               </div>

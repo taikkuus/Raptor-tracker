@@ -143,7 +143,7 @@ without GPS. The hourly rate divides the count by hours between the earliest
 and latest sightings, including gaps when a trip was resumed. This window
 can be much shorter than the trip. The chart counts sightings in three
 equal parts of that window. Boundary sightings enter the next part, with
-the final sighting included in Late. Ties are shown together.
+the final sighting included in End. Ties are shown together.
 
 Run calculation tests with `node --import tsx --test metrics.test.ts`.
 For an isolated review, run `npm ci`, `npm run build`, then
