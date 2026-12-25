@@ -38,3 +38,8 @@
     font-size: 1.125rem;
   }
 }
+
+.leaflet-marker-icon.cluster-count {
+  display: grid;
+  place-items: center;
+}
