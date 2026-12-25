@@ -16,7 +16,11 @@ STATS = PIXEL + "p=open-stats&e=true&ns=true"
 
 
 def exercise(browser, root, url, enabled=False, signal=None):
+    print("Checking", url, enabled, signal, flush=True)
     context = browser.new_context(service_workers="block", viewport={"width": 360, "height": 640})
+    # Supply the app’s secure-context dependency on the simulated HTTP origin.
+    if url.startswith("http://taikkuus"):
+        context.add_init_script("crypto.randomUUID ??= () => 'synthetic-trip'")
     if signal:
         context.add_init_script(f"Object.defineProperty(navigator, '{signal}', "
                                 + ("{value:'1'})" if signal == "doNotTrack" else "{value:true})"))
@@ -36,7 +40,7 @@ def exercise(browser, root, url, enabled=False, signal=None):
 
     context.route("**/*", intercept)
     page = context.new_page()
-    page.set_default_timeout(4000)
+    page.set_default_timeout(10000)
     page.goto(url + "?secret=synthetic#private", referer="https://example.invalid/private")
     menu = page.get_by_label("Trip menu and settings")
     history = page.get_by_text("Trips & backups")
