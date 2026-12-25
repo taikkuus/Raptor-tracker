@@ -134,3 +134,18 @@ menu using Install or Add to Home screen. If only Uninstall is offered,
 stop and leave the icon in place. Do not uninstall Firefox or clear site
 data or app storage. Check the selected trip and count after reopening.
 The launcher controls the badge and may keep a cached icon.
+
+## Trip statistics
+
+Open **Trips & backups → Stats** on any trip. Tap another trip in the
+comparison list to inspect it without resuming it. Counts include sightings
+without GPS. The hourly rate divides the count by hours between the earliest
+and latest sightings, including gaps when a trip was resumed. This window
+can be much shorter than the trip. The chart counts sightings in three
+equal parts of that window. Boundary sightings enter the next part, with
+the final sighting included in Late. Ties are shown together.
+
+Run calculation tests with `node --import tsx --test metrics.test.ts`.
+For an isolated review, run `npm ci`, `npm run build`, then
+`npm run preview -- --host 127.0.0.1` and open the printed
+`/Raptor-tracker/` URL in a fresh browser profile with synthetic data.

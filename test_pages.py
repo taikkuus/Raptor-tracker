@@ -152,14 +152,27 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     page.get_by_text("No GPS points", exact=False).wait_for()
     tap("Close")
     sample = dict(id="sample", name="Sample", started=1000)
-    rows = [dict(id=f"fix{i}", tripId="sample", timestamp=1000*i,
+    rows = [dict(id=f"fix{i}", tripId="sample", timestamp=3600000*i,
                  locationStatus="success", lat=0, lng=x)
             for i, x in enumerate([179, 179, -179])]
-    rows.append(dict(id="missing", tripId="sample", timestamp=500,
+    rows.append(dict(id="missing", tripId="sample", timestamp=900000,
                      locationStatus="error"))
     restore(encode(trips=[sample], sightings=rows[::-1], currentTripId="sample"),
             "Trips added 1 · Sightings added 4")
     card = page.locator("section").filter(has_text="Sample")
+    before = archive()
+    card.get_by_text("Stats").tap()
+    stats = page.get_by_role("dialog", name="Trip statistics")
+    stats.get_by_text("Busiest third · Early").wait_for()
+    stats.locator("p").get_by_text("4 sightings · 2.0 per hour").wait_for()
+    assert stats.evaluate("""el => el.scrollWidth <= el.clientWidth &&
+        el.getBoundingClientRect().bottom <= visualViewport.height""")
+    stats.get_by_role("button", name="Morning watch").tap()
+    stats.locator("p").get_by_text("1 sighting · Rate unavailable").wait_for()
+    stats.get_by_role("button", name="0 sightings").tap()
+    stats.get_by_text("No sightings yet.", exact=False).wait_for()
+    tap("Close")
+    assert archive() == before and not requests
     card.get_by_text("Route map").tap()
     page.get_by_text("3 mapped · 1 without usable GPS").wait_for()
     coords = page.locator("dialog polyline").get_attribute("points").split()
