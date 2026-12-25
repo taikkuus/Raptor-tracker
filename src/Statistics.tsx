@@ -1,3 +1,4 @@
+import {newestFirst, sightingCount, tripTitle} from './tripList';
 import {useRef} from 'react';
 import {statistics} from './metrics';
 import type {Archive, Trip} from './trips';
@@ -14,7 +15,7 @@ export function Statistics({data, selected, select, close}: {
   close: () => void;
 }) {
   const summary = useRef<HTMLDivElement>(null);
-  const rows = statistics(data).sort((a,b) => b.total - a.total);
+  const rows = statistics(data).sort((a,b) => newestFirst(a.trip, b.trip));
   const {total, window} = rows.find(row => row.trip.id === selected.id)!;
   const peak = window && Math.max(...window.thirds);
   const busiest = labels.filter((_,i) => window?.thirds[i] === peak);
@@ -27,7 +28,7 @@ export function Statistics({data, selected, select, close}: {
     <div className="max-h-[65dvh] overflow-y-auto space-y-4 text-sm tabular-nums">
       <div ref={summary} tabIndex={-1} aria-live="polite" className="rounded-xl bg-neutral-900 p-3 space-y-2">
         <h3 className="text-lg font-semibold break-words">{selected.name}</h3>
-        <p className="text-amber-400 font-bold">{total} {total === 1 ? 'sighting' : 'sightings'} · {window ? format(window.rate) + ' per hour' : 'Rate unavailable'}</p>
+        <p className="text-amber-400 font-bold">{sightingCount(total)} · {window ? format(window.rate) + ' per hour' : 'Rate unavailable'}</p>
         {window ? <>
           <p>{new Date(window.first).toLocaleString()} – {new Date(window.last).toLocaleString()}</p>
           <p>Busiest third{busiest.length > 1 ? ' (tie)' : ''} · {busiest.join(', ')}</p>
@@ -52,8 +53,8 @@ export function Statistics({data, selected, select, close}: {
               summary.current?.focus();
               summary.current?.scrollIntoView({block: 'start'});
             }}>
-            <strong>{trip.name}</strong> · {new Date(trip.started).toLocaleDateString()}
-            <br/>{total} {total === 1 ? 'sighting' : 'sightings'} · {window ? format(window.rate) + ' per hour' : 'Rate unavailable'}
+            <strong>{tripTitle(trip)}</strong>
+            <br/>{sightingCount(total)} · {window ? format(window.rate) + ' per hour' : 'Rate unavailable'}
           </button>)}
       </div>
     </div>

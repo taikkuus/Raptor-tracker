@@ -1,3 +1,4 @@
+import {newestFirst, sightingCount, tripTitle} from './tripList';
 import {SightingsMap} from './SightingsMap';
 import {Statistics} from './Statistics';
 import {useRef, useState} from 'react';
@@ -18,7 +19,7 @@ export function History({data, save, restore, close}: {
   }
   const target = panel && 'remove' in panel ? panel.remove : null;
   const affected = target ? data.sightings.filter(s => s.tripId === target.id) : data.sightings;
-  const ordered = [...data.trips].sort((a,b) => b.started - a.started);
+  const ordered = [...data.trips].sort(newestFirst);
   const switching = target?.id === data.currentTripId;
   const remaining = target ? data.trips.filter(t => t.id !== target.id) : [];
   const next = switching ? ordered.find(t => t.id !== target.id)
@@ -71,8 +72,8 @@ export function History({data, save, restore, close}: {
     <button className="w-full rounded-xl border border-amber-400 text-amber-400 py-3" onClick={() => open({clusters: true})}>Sightings map</button>
     {ordered.map(t =>
       <section key={t.id} className="rounded-xl bg-neutral-800 p-4">
-        <h2 className="font-bold break-words">{t.name}</h2>
-        <p className="text-sm text-neutral-300">{new Date(t.started).toLocaleString()} · Sightings {counts.get(t.id) ?? 0}</p>
+        <h2 className="font-bold break-words">{tripTitle(t)}</h2>
+        <p className="text-sm text-neutral-300">{sightingCount(counts.get(t.id) ?? 0)}</p>
         <div className="flex justify-between items-center mt-2 text-amber-400">
           <button className="py-3" onClick={() => {
             const name = window.prompt('Trip name', t.name)?.trim();
@@ -94,7 +95,7 @@ export function History({data, save, restore, close}: {
     <dialog ref={dialog} onClose={() => setPanel(null)}
       className="m-auto w-[92%] max-w-md rounded-xl bg-neutral-800 text-white p-4 backdrop:bg-black/80"
       aria-labelledby="panel-title">
-      {panel && ('clusters' in panel ? <SightingsMap data={data} close={() => dialog.current?.close()}/> : 'stats' in panel ? <Statistics data={data} selected={panel.stats}
+      {panel && ('clusters' in panel ? <SightingsMap trips={ordered} counts={counts} data={data} close={() => dialog.current?.close()}/> : 'stats' in panel ? <Statistics data={data} selected={panel.stats}
         select={stats => setPanel({stats})} close={() => dialog.current?.close()}/> : 'map' in panel ? <>
         <div className="flex justify-between items-center mb-2">
           <h2 id="panel-title" className="font-bold break-all">{panel.map.name}</h2>

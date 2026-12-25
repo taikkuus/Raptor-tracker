@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
 
     page.set_viewport_size({"width": 320, "height": 480})
     history()
-    previous = page.locator("section").filter(has_text="Sightings 1")
+    previous = page.locator("section").filter(has_text="1 sighting")
     page.once("dialog", lambda dialog: dialog.accept("Morning watch"))
     previous.get_by_text("Rename").tap()
     previous.get_by_text("Resume").tap()
@@ -148,7 +148,7 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     previous.get_by_text("Route map").tap()
     page.get_by_text("1 mapped · 0 without usable GPS").wait_for()
     tap("Close")
-    page.locator("section").filter(has_text="Sightings 0").get_by_text("Route map").tap()
+    page.locator("section").filter(has_text="0 sightings").get_by_text("Route map").tap()
     page.get_by_text("No GPS points", exact=False).wait_for()
     tap("Close")
     sample = dict(id="sample", name="Sample", started=1000)
@@ -298,6 +298,19 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     page.goto(url)
     history()
     restore(Path("docs/demo.json").read_bytes(), "Trips added 3 · Sightings added 10")
+    original = archive()
+    assert original["currentTripId"] == "demo0"
+    def check_order(labels):
+        assert len(labels) == 4
+        for label, title, count in zip(labels, ["Trip ·", "No fix", "East ridge", "West ridge"],
+                                      ["0 sightings", "1 sighting", "3 sightings", "6 sightings"]):
+            assert title in label and count in label, label
+        assert labels[0].count("Trip ·") == 1
+    check_order(page.locator("section").all_inner_texts())
+    page.locator("section").filter(has_text="West ridge").get_by_text("Stats").tap()
+    check_order(page.locator("dialog button[aria-pressed]").all_inner_texts())
+    assert "West ridge" in page.locator("dialog button[aria-pressed=true]").inner_text()
+    page.locator("dialog").get_by_text("Close").tap()
     page.context.set_offline(True)
     page.get_by_text("Sightings map", exact=True).tap()
     dialog = page.locator("dialog")
@@ -307,6 +320,11 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
     dialog.get_by_text("8 of 10 mapped").wait_for()
     dialog.get_by_text("Choose trips").tap()
+    check_order(dialog.locator("label").all_inner_texts())
+    assert dialog.locator("label strong").nth(2).inner_text().startswith("East ridge ·")
+    assert dialog.get_by_label("East ridge").locator("..").inner_text().splitlines()[-1] == "3 sightings"
+    assert dialog.locator("input:checked").count() == 4
+    assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
     dialog.get_by_text("None", exact=True).tap()
     dialog.get_by_text("Choose at least one trip.").wait_for()
     dialog.get_by_label("No fix").check()
@@ -317,6 +335,9 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as playwright:
     dialog.get_by_text("5 of 6 mapped").wait_for()
     markers.first.wait_for()
     assert sorted(markers.all_text_contents()) == ["1", "4"]
+    check_order(dialog.locator("label").all_inner_texts())
+    assert dialog.locator("input:checked").count() == 1
+    assert archive() == original
     dialog.get_by_text("All trips").tap()
     dialog.get_by_text("Choose trips").tap()
     dialog.get_by_text("Fit all").tap()
