@@ -149,3 +149,43 @@ Run calculation tests with `node --import tsx --test metrics.test.ts`.
 For an isolated review, run `npm ci`, `npm run build`, then
 `npm run preview -- --host 127.0.0.1` and open the printed
 `/Raptor-tracker/` URL in a fresh browser profile with synthetic data.
+
+## Optional hosted GoatCounter
+
+Analytics defaults to off. To enable after merge:
+
+1. In your hosted GoatCounter site settings, copy the public site code
+   (the part before `.goatcounter.com`). Turn off location and other
+   unnecessary data collection in the dashboard.
+2. In this GitHub repository go to **Settings → Secrets and variables →
+   Actions → Variables → New repository variable**. Name it
+   `GOATCOUNTER_CODE` and enter only the code. Use 2–50 lowercase letters,
+   digits or internal hyphens. Never supply a URL, API token or secret.
+   Missing or malformed codes disable counting. Check spelling carefully,
+   since the build cannot verify site ownership.
+3. Choose **Actions → Deploy Raptor Tracker → Run workflow → main →
+   Run workflow**. Changes to variables alone do not publish a build.
+   To disable, delete the variable and repeat this deployment. Close all
+   tracker windows and reopen online to pick up the new cached version.
+
+Only https://taikkuus.github.io/Raptor-tracker/ counts. Each online app load
+counts once, including reloads. Opening Trips & backups counts `open-history`
+and opening Stats counts `open-stats`. Use **Trip menu and settings →
+Opt out of analytics on this browser** to stop future requests, including
+after reload. Clearing site storage also clears this preference. Do Not
+Track and Global Privacy Control suppress requests where supported.
+
+The bundled client uses the [pixel](https://www.goatcounter.com/help/pixel)
+over HTTPS with fixed paths, [event](https://www.goatcounter.com/help/events)
+flags and [no_session](https://www.goatcounter.com/help/js) enabled. This
+counts actions without measuring unique visitors. No external script runs.
+No cookies, referrer, URL parameters from the app, trip data, GPS or
+identifiers are included. Like other web requests, the provider sees the
+IP and standard browser headers and can infer approximate location
+([privacy details](https://www.goatcounter.com/help/privacy)). Offline or
+blocked counts are lost. There is no queue, replay or retry. This small
+client trades automatic upstream updates and bot filtering for explicit
+control over the payload. Recheck the pixel protocol when updating it.
+
+Run `python test_analytics.py` with the same prerequisites as the Pages
+test. It builds temporary sites and intercepts all browser traffic.

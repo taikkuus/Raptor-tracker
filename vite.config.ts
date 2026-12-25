@@ -5,7 +5,10 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(({command, isPreview}) => {
+  const code = process.env.GOATCOUNTER_CODE ?? '';
+  const enabled = command === 'build' && /^[a-z0-9][a-z0-9-]{0,48}[a-z0-9]$/.test(code);
   return {
+    define: { __GOATCOUNTER_CODE__: JSON.stringify(enabled ? code : '') },
     base: command === 'build' || isPreview ? '/Raptor-tracker/' : '/',
     plugins: [react(), tailwindcss(), VitePWA({
       manifest: false,
